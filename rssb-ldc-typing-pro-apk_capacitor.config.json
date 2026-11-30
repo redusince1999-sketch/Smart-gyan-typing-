@@ -1,9 +1,0 @@
-{
-  "appId": "com.rssbldc.typingpro",
-  "appName": "RSSB LDC Typing Pro",
-  "webDir": "www",
-  "bundledWebRuntime": false,
-  "server": {
-    "androidScheme": "https"
-  }
-}
