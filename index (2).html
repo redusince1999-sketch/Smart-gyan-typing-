@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RSSB LDC Typing Pro — DevLys 010 & English</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-primary: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border-color: #cbd5e1;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --success: #15803d;
+      --danger: #b91c1c;
+    }
+
+    body.dark-mode {
+      --bg-primary: #020617;
+      --bg-card: #0f172a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --accent: #3b82f6;
+      --accent-soft: #1e3a8a;
+      --success: #22c55e;
+      --danger: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .hindi-display {
+      font-family: 'DevLys 010', 'Kruti Dev 010', 'Noto Sans Devanagari', 'Mangal', sans-serif;
+      line-height: 1.85;
+      letter-spacing: 0.01em;
+    }
+
+    .passage-box {
+      height: 210px;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 1.35rem;
+      user-select: none;
+    }
+
+    .typing-input {
+      width: 100%;
+      height: 150px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 1.35rem;
+      resize: none;
+      outline: none;
+    }
+
+    .word-span {
+      display: inline-block;
+      padding: 2px 5px;
+      margin: 2px 3px;
+      border-radius: 6px;
+    }
+
+    .word-current {
+      background-color: var(--accent-soft);
+      border-bottom: 3px solid var(--accent);
+      font-weight: 700;
+    }
+
+    .word-correct { color: var(--success); }
+
+    .word-wrong {
+      color: var(--danger);
+      text-decoration: line-through;
+      background-color: rgba(239, 68, 68, 0.12);
+    }
+
+    .kb-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      margin-bottom: 5px;
+      min-width: 640px;
+    }
+
+    .kb-key {
+      min-width: 42px;
+      height: 46px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      position: relative;
+      transition: transform 0.1s, box-shadow 0.15s;
+    }
+
+    .kb-key .en-cap { font-size: 0.65rem; opacity: 0.7; position: absolute; top: 2px; left: 4px; }
+    .kb-key .hi-shift { font-size: 0.72rem; color: #dc2626; position: absolute; top: 2px; right: 4px; font-weight: 700; }
+    .kb-key .hi-norm { font-size: 0.92rem; font-weight: 700; margin-top: 8px; }
+
+    .f-pinky-l { background-color: rgba(244, 63, 94, 0.12); }
+    .f-ring-l  { background-color: rgba(249, 115, 22, 0.12); }
+    .f-mid-l   { background-color: rgba(234, 179, 8, 0.12); }
+    .f-idx-l   { background-color: rgba(34, 197, 94, 0.14); }
+    .f-idx-r   { background-color: rgba(6, 182, 212, 0.14); }
+    .f-mid-r   { background-color: rgba(59, 130, 246, 0.14); }
+    .f-ring-r  { background-color: rgba(168, 85, 247, 0.14); }
+    .f-pinky-r { background-color: rgba(236, 72, 153, 0.14); }
+    .f-thumb   { background-color: rgba(100, 116, 139, 0.15); }
+
+    .kb-active {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      transform: scale(1.08);
+      box-shadow: 0 0 14px rgba(37, 99, 235, 0.75);
+      border-color: #1d4ed8 !important;
+      z-index: 5;
+    }
+
+    .kb-active .en-cap, .kb-active .hi-shift, .kb-active .hi-norm { color: #ffffff !important; opacity: 1; }
+
+    .home-bump::after {
+      content: '';
+      width: 10px;
+      height: 2px;
+      background: currentColor;
+      position: absolute;
+      bottom: 3px;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white px-4 py-3 shadow-md flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="bg-blue-600 px-2.5 py-1 rounded-lg font-extrabold text-sm tracking-wide">RSSB LDC</span>
+      <div>
+        <h1 class="font-bold text-base leading-tight">RSSB LDC Typing Pro</h1>
+        <p class="text-[11px] text-slate-300">DevLys 010 / Kruti Dev 010 & English Exam Simulator</p>
+      </div>
+    </div>
+
+    <nav class="flex items-center gap-1.5 text-xs font-semibold flex-wrap">
+      <button onclick="switchTab('typing')" id="tab-typing" class="bg-blue-600 px-3 py-1.5 rounded-lg">⌨️ Typing Arena</button>
+      <button onclick="switchTab('custom')" id="tab-custom" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">➕ AI / Custom Lesson</button>
+      <button onclick="switchTab('analytics')" id="tab-analytics" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg">📊 Progress Report</button>
+      <button onclick="toggleAltDrawer()" class="bg-amber-600 hover:bg-amber-500 px-2.5 py-1.5 rounded-lg">🔢 Alt Codes</button>
+      <button onclick="toggleTheme()" class="bg-slate-700 px-2.5 py-1.5 rounded-lg" title="Toggle Dark/Light Theme">🌓</button>
+    </nav>
+  </header>
+
+  <!-- TAB 1: TYPING ARENA -->
+  <main id="view-typing" class="flex-1 max-w-6xl w-full mx-auto p-3 md:p-4 space-y-3">
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm items-center">
+      <div class="md:col-span-5">
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Select Lesson / Mock Passage</label>
+        <select id="lesson-select" onchange="onSelectLesson()" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-semibold"></select>
+      </div>
+
+      <div class="md:col-span-3">
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Exam Mode</label>
+        <select id="mode-select" onchange="onChangeMode()" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-semibold">
+          <option value="practice">Practice Mode (Live Guide)</option>
+          <option value="exam">Official RSSB Exam Mode</option>
+        </select>
+      </div>
+
+      <div class="md:col-span-2">
+        <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Backspace Rule</label>
+        <select id="bs-select" onchange="TypingEngine.setBackspaceRule(this.value)" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm font-semibold">
+          <option value="word-lock">Current Word (RSSB)</option>
+          <option value="full">Full Backspace</option>
+          <option value="none">Disabled</option>
+        </select>
+      </div>
+
+      <div class="md:col-span-2 flex gap-1.5 pt-4 md:pt-5">
+        <button onclick="resetCurrentLesson()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2 px-2 rounded-lg text-xs font-bold">🔄 Reset</button>
+        <button onclick="TypingEngine.finishTest()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2 px-2 rounded-lg text-xs font-bold">✅ Submit</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-5 gap-2 text-center">
+      <div class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <div class="text-[10px] uppercase font-bold text-slate-500">Time Left</div>
+        <div id="hud-timer" class="text-lg md:text-xl font-extrabold text-blue-600">10:00</div>
+      </div>
+      <div class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <div class="text-[10px] uppercase font-bold text-slate-500">Net WPM</div>
+        <div id="hud-wpm" class="text-lg md:text-xl font-extrabold">0</div>
+      </div>
+      <div class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <div class="text-[10px] uppercase font-bold text-slate-500">Accuracy</div>
+        <div id="hud-acc" class="text-lg md:text-xl font-extrabold text-emerald-600">100%</div>
+      </div>
+      <div class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <div class="text-[10px] uppercase font-bold text-slate-500">RSSB Marks</div>
+        <div id="hud-marks" class="text-lg md:text-xl font-extrabold text-purple-600">0 / 25</div>
+      </div>
+      <div class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900">
+        <div class="text-[10px] uppercase font-bold text-slate-500">Backspaces</div>
+        <div id="hud-bs" class="text-lg md:text-xl font-extrabold text-amber-600">0</div>
+      </div>
+    </div>
+
+    <div id="passage-viewport" class="passage-box hindi-display"></div>
+
+    <div id="guide-banner" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-blue-50 dark:bg-slate-800 border border-blue-200 dark:border-slate-700">
+      <div class="flex items-center gap-2">
+        <span id="next-key-badge" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-bold text-sm shadow">Next Key: —</span>
+        <span class="text-xs text-slate-600 dark:text-slate-300">Press <b>Space</b> after each word (Previous word locks in RSSB mode)</span>
+      </div>
+      <button onclick="toggleSoundBtn(this)" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700">🔊 Key Sound: ON</button>
+    </div>
+
+    <textarea
+      id="typing-input"
+      class="typing-input hindi-display"
+      placeholder="Start typing here to begin timer automatically..."
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+    ></textarea>
+
+    <div id="kb-dock" class="kb-container">
+      <div class="text-[11px] font-bold text-slate-500 mb-1.5 flex justify-between">
+        <span>VISUAL REMINGTON GAIL / QWERTY GUIDE (BLUE = NEXT KEY)</span>
+        <span>Home Row Bumps: F (ि) & J (र)</span>
+      </div>
+      <div id="virtual-keyboard"></div>
+    </div>
+  </main>
+
+  <!-- TAB 2: CUSTOM LESSON & UNICODE TO DEVLYS 010 CONVERTER -->
+  <section id="view-custom" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 space-y-4">
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-300 dark:border-slate-700 shadow-sm space-y-3">
+      <h2 class="text-lg font-extrabold">Universal Hindi (Unicode) → DevLys 010 Converter & Custom Lesson Studio</h2>
+      <p class="text-xs text-slate-500">Kisi bhi website, newspaper ya ChatGPT/AI se copy kiya gaya Hindi text yahan paste karein—1-click me DevLys 010 me convert karke typing practice karein.</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs font-bold mb-1">Lesson Title</label>
+          <input id="custom-title" type="text" placeholder="e.g., Rajasthan Patrika Editorial" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Typing Language</label>
+          <select id="custom-lang" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm">
+            <option value="hindi">Hindi (DevLys 010 / Kruti Dev)</option>
+            <option value="english">English (QWERTY)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1">Duration (Minutes)</label>
+          <select id="custom-duration" class="w-full p-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm">
+            <option value="120">2 Minutes</option>
+            <option value="300">5 Minutes</option>
+            <option value="600" selected>10 Minutes (RSSB Official)</option>
+            <option value="900">15 Minutes</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold">1. Paste Unicode Hindi / English Text</label>
+            <label class="text-xs text-blue-600 font-bold cursor-pointer">
+              📂 Import .txt
+              <input type="file" accept=".txt" class="hidden" onchange="importTxtFile(event)" />
+            </label>
+          </div>
+          <textarea id="unicode-source" rows="6" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm" placeholder="यहाँ कोई भी हिंदी या अंग्रेजी पैराग्राफ पेस्ट करें..."></textarea>
+        </div>
+
+        <div>
+          <div class="flex justify-between items-center mb-1">
+            <label class="text-xs font-bold">2. Converted DevLys 010 / Final Passage</label>
+            <button onclick="runUnicodeConverter()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-2.5 py-1 rounded-md">⚡ Convert to DevLys 010</button>
+          </div>
+          <textarea id="devlys-output" rows="6" class="w-full p-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent text-sm hindi-display" placeholder="Converted DevLys 010 output will appear here..."></textarea>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="saveAndStartCustomLesson()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm px-4 py-2 rounded-lg">💾 Save & Start Typing Now</button>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-300 dark:border-slate-700">
+      <h3 class="font-bold text-sm mb-2">Saved Lessons Library</h3>
+      <div id="custom-lessons-list" class="space-y-2"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PROGRESS REPORT & WEAK WORDS ANALYTICS -->
+  <section id="view-analytics" class="hidden flex-1 max-w-5xl w-full mx-auto p-4 space-y-4">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-300 dark:border-slate-700 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-extrabold text-base">🎯 Most Mistyped / Weak Words</h3>
+          <button onclick="startWeakWordsDrill()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">🔥 Practice My Weak Words</button>
+        </div>
+        <p class="text-xs text-slate-500">Jin words me sabse zyada galti ho rhi hai unki list yahan automatically banti hai:</p>
+        <div id="weak-words-container" class="flex flex-wrap gap-2 min-h-[80px]"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-300 dark:border-slate-700 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-extrabold text-base">📈 Overall Performance Summary</h3>
+          <button onclick="clearAnalyticsData()" class="text-xs text-red-600 font-bold">🗑️ Clear History</button>
+        </div>
+        <div id="analytics-summary" class="grid grid-cols-2 gap-3 text-center"></div>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-300 dark:border-slate-700 overflow-x-auto">
+      <h3 class="font-extrabold text-base mb-2">📜 Past Exam & Practice History</h3>
+      <table class="w-full text-left text-xs border-collapse">
+        <thead>
+          <tr class="border-b border-slate-300 dark:border-slate-700 text-slate-500">
+            <th class="py-2">Date</th>
+            <th>Lang</th>
+            <th>Mode</th>
+            <th>Net WPM</th>
+            <th>Accuracy</th>
+            <th>KDPH</th>
+            <th>RSSB Marks</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- POST-TEST REPORT MODAL -->
+  <div id="report-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3">
+    <div class="bg-white dark:bg-slate-900 max-w-2xl w-full rounded-2xl p-5 shadow-2xl border border-slate-300 dark:border-slate-700 space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h2 class="text-xl font-extrabold">RSSB LDC Typing Performance Report</h2>
+          <span id="rep-status" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+        <div class="text-right">
+          <div class="text-xs text-slate-500">Official Score</div>
+          <div id="rep-marks" class="text-2xl font-black text-purple-600">0 / 25</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 text-center text-xs">
+        <div class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+          <div class="text-slate-500">Net WPM</div>
+          <div id="rep-net-wpm" class="text-lg font-extrabold">0</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+          <div class="text-slate-500">Gross WPM</div>
+          <div id="rep-gross-wpm" class="text-lg font-extrabold">0</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+          <div class="text-slate-500">KDPH</div>
+          <div id="rep-kdph" class="text-lg font-extrabold">0</div>
+        </div>
+        <div class="p-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+          <div class="text-slate-500">Accuracy</div>
+          <div id="rep-acc" class="text-lg font-extrabold text-emerald-600">0%</div>
+        </div>
+      </div>
+
+      <div class="flex justify-around text-xs font-bold">
+        <span class="text-emerald-600">Correct Words: <b id="rep-correct">0</b></span>
+        <span class="text-rose-600">Wrong Words: <b id="rep-wrong">0</b></span>
+        <span class="text-amber-600">Backspaces: <b id="rep-bs">0</b></span>
+      </div>
+
+      <div>
+        <div class="text-xs font-bold mb-1">Word-by-Word Error Comparison:</div>
+        <div id="rep-diff-box"></div>
+      </div>
+
+      <div class="flex justify-end gap-2">
+        <button onclick="closeReportModal(); switchTab('analytics');" class="bg-purple-600 text-white px-4 py-2 rounded-lg text-xs font-bold">📊 View Weak Words</button>
+        <button onclick="closeReportModal(); resetCurrentLesson();" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-xs font-bold">🔄 Practice Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALT-CODE CHEAT SHEET DRAWER -->
+  <div id="alt-drawer" class="hidden fixed inset-0 bg-black/50 z-50 flex justify-end">
+    <div class="bg-white dark:bg-slate-900 w-80 max-w-full h-full p-4 overflow-y-auto shadow-2xl space-y-3">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-extrabold text-sm">DevLys 010 Alt-Code Cheat Sheet</h3>
+        <button onclick="toggleAltDrawer()" class="text-lg font-bold">✕</button>
+      </div>
+      <div id="alt-list" class="grid grid-cols-1 gap-1.5 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    // 1. Unicode <-> DevLys 010 / Kruti Dev 010 Converter
+    window.DevLysConverter = (function () {
+      const uniToKrutiPairs = [
+        ["‘", "^"], ["’", "*"], ["“", "Þ"], ["”", "ß"], ["(", "¼"], [")", "½"],
+        ["{", "¿"], ["}", "À"], ["=", "¾"], ["।", "A"], ["?", "\\"], ["-", "&"],
+        ["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"],
+        ["5", "5"], ["6", "6"], ["7", "7"], ["8", "8"], ["9", "9"],
+        ["०", "0"], ["१", "1"], ["२", "2"], ["३", "3"], ["४", "4"],
+        ["५", "5"], ["६", "6"], ["७", "7"], ["८", "8"], ["९", "9"],
+        ["क्ष्", "{"], ["क्ष", "{k"], ["त्र्", "="], ["त्र", "=k"],
+        ["ज्ञ्", "K"], ["ज्ञ", "K"], ["श्र्", "J"], ["श्र", "Jk"],
+        ["द्य", "|"], ["द्व", "æ"], ["द्ध", "n~/k"], ["ह्म", "g~e"],
+        ["ह्य", "g~;"], ["ह्र", "g~z"], ["ह्ल", "g~y"], ["ह्व", "g~o"],
+        ["क्त", "Dr"], ["क्र", "Ø"], ["ट्र", "Vª"], ["ड्र", "Mª"],
+        ["ढ्र", "<ª"], ["प्र", "iz"], ["फ्र", "Ý"], ["द्र", "nz"],
+        ["ब्र", "cz"], ["भ्र", "Hkª"], ["म्र", "ez"], ["ग्र", "xz"],
+        ["घृ", "?k`"], ["कृ", "Ñ"], ["गृ", "x`"], ["तृ", "r`"],
+        ["दृ", "n`"], ["पृ", "i`"], ["बृ", "c`"], ["मृ", "e`"],
+        ["वृ", "o`"], ["सृ", "l`"], ["हृ", "g`"], ["ऋ", "_"],
+        ["रू", ":"], ["रु", "#"], ["ऊ", "Å"], ["उ", "m"],
+        ["ऐ", ",s"], ["ए", ","], ["ओ", "vks"], ["औ", "vkS"],
+        ["आ", "vk"], ["अ", "v"], ["ई", "bZ"], ["इ", "b"],
+        ["क्", "D"], ["ख्", "["], ["ग्", "X"], ["घ्", "?"], ["ङ्", "³"],
+        ["च्", "P"], ["छ्", "N~"], ["ज्", "T"], ["झ्", ">"], ["ञ्", "×"],
+        ["ट्", "V~"], ["ठ्", "B~"], ["ड्", "M~"], ["ढ्", "<~"], ["ण्", ".k~"],
+        ["त्", "R"], ["थ्", "F"], ["द्", "n~"], ["ध्", "/"], ["न्", "U"],
+        ["प्", "I"], ["फ्", "Q"], ["ब्", "C"], ["भ्", "H"], ["म्", "E"],
+        ["य्", ";~"], ["ल्", "Y"], ["व्", "O"], ["श्", "'"], ["ष्", "\""],
+        ["स्", "L"], ["ह्", "g~"],
+        ["क", "d"], ["ख", "[k"], ["ग", "x"], ["घ", "?k"], ["ङ", "³"],
+        ["च", "p"], ["छ", "N"], ["ज", "t"], ["झ", ">"], ["ञ", "×"],
+        ["ट", "V"], ["ठ", "B"], ["ड", "M"], ["ढ", "<"], ["ण", ".k"],
+        ["त", "r"], ["थ", "Fk"], ["द", "n"], ["ध", "/k"], ["न", "u"],
+        ["प", "i"], ["फ", "Q"], ["ब", "c"], ["भ", "Hk"], ["म", "e"],
+        ["य", ";"], ["र", "j"], ["ल", "y"], ["व", "o"], ["श", "'k"],
+        ["ष", "\"k"], ["स", "l"], ["ह", "g"], ["ळ", "G"],
+        ["क़", "d+"], ["ख़", "[k+"], ["ग़", "x+"], ["ज़", "t+"],
+        ["ड़", "M+"], ["ढ़", "<+"], ["फ़", "Q+"],
+        ["ा", "k"], ["ी", "h"], ["ु", "q"], ["ू", "w"], ["ृ", "`"],
+        ["े", "s"], ["ै", "S"], ["ो", "ks"], ["ौ", "kS"],
+        ["ं", "a"], ["ँ", "¡"], ["ः", "%"], ["्", "~"], ["़", "+"]
+      ];
+
+      function unicodeToDevLys(unicodeText) {
+        if (!unicodeText) return "";
+        let text = unicodeText.replace(/((?:[क-हक़-य़]्)*[क-हक़-य़])ि/g, "f$1");
+        text = text.replace(/र्((?:[क-हक़-य़]्)*[क-हक़-य़][ाीुूृेैोौंँ]?)/g, "$1Z");
+        for (let i = 0; i < uniToKrutiPairs.length; i++) {
+          const [u, k] = uniToKrutiPairs[i];
+          if (text.includes(u)) {
+            text = text.split(u).join(k);
+          }
+        }
+        return text.replace(/Z([khsSqwa¡])/g, "$1Z");
+      }
+
+      return { unicodeToDevLys };
+    })();
+
+    // 2. Remington GAIL Keystroke Mapper & Alt-Code Guide
+    window.RemingtonKeymap = (function () {
+      const qwertyToDevLys = {
+        "`": { n: "·", s: "~", finger: "f-pinky-l" },
+        "1": { n: "1", s: "!", finger: "f-pinky-l" },
+        "2": { n: "2", s: "/", finger: "f-ring-l" },
+        "3": { n: "3", s: ":", finger: "f-mid-l" },
+        "4": { n: "4", s: "*", finger: "f-idx-l" },
+        "5": { n: "5", s: "-", finger: "f-idx-l" },
+        "6": { n: "6", s: "‘", finger: "f-idx-r" },
+        "7": { n: "7", s: "’", finger: "f-idx-r" },
+        "8": { n: "8", s: "“", finger: "f-mid-r" },
+        "9": { n: "9", s: "”", finger: "f-ring-r" },
+        "0": { n: "0", s: "¼", finger: "f-pinky-r" },
+        "-": { n: "&", s: "½", finger: "f-pinky-r" },
+        "=": { n: "¾", s: "+", finger: "f-pinky-r" },
+        "q": { n: "q", s: "Q", finger: "f-pinky-l" },
+        "w": { n: "w", s: "W", finger: "f-ring-l" },
+        "e": { n: "e", s: "E", finger: "f-mid-l" },
+        "r": { n: "r", s: "R", finger: "f-idx-l" },
+        "t": { n: "t", s: "T", finger: "f-idx-l" },
+        "y": { n: "y", s: "Y", finger: "f-idx-r" },
+        "u": { n: "u", s: "U", finger: "f-idx-r" },
+        "i": { n: "i", s: "I", finger: "f-mid-r" },
+        "o": { n: "o", s: "O", finger: "f-ring-r" },
+        "p": { n: "p", s: "P", finger: "f-pinky-r" },
+        "[": { n: "[", s: "{", finger: "f-pinky-r" },
+        "]": { n: ",", s: "?", finger: "f-pinky-r" },
+        "\\": { n: "\\", s: "?", finger: "f-pinky-r" },
+        "a": { n: "a", s: "A", finger: "f-pinky-l" },
+        "s": { n: "s", s: "S", finger: "f-ring-l" },
+        "d": { n: "d", s: "D", finger: "f-mid-l" },
+        "f": { n: "f", s: "F", finger: "f-idx-l", bump: true },
+        "g": { n: "g", s: "G", finger: "f-idx-l" },
+        "h": { n: "h", s: "H", finger: "f-idx-r" },
+        "j": { n: "j", s: "J", finger: "f-idx-r", bump: true },
+        "k": { n: "k", s: "K", finger: "f-mid-r" },
+        "l": { n: "l", s: "L", finger: "f-ring-r" },
+        ";": { n: ";", s: ":", finger: "f-pinky-r" },
+        "'": { n: "'", s: "\"", finger: "f-pinky-r" },
+        "z": { n: "z", s: "Z", finger: "f-pinky-l" },
+        "x": { n: "x", s: "X", finger: "f-ring-l" },
+        "c": { n: "c", s: "C", finger: "f-mid-l" },
+        "v": { n: "v", s: "V", finger: "f-idx-l" },
+        "b": { n: "b", s: "B", finger: "f-idx-l" },
+        "n": { n: "n", s: "N", finger: "f-idx-r" },
+        "m": { n: "m", s: "M", finger: "f-idx-r" },
+        ",": { n: ",", s: "<", finger: "f-mid-r" },
+        ".": { n: ".", s: ">", finger: "f-ring-r" },
+        "/": { n: "/", s: "?", finger: "f-pinky-r" }
+      };
+
+      const hindiKeyLabels = {
+        "q": { n: "ु", s: "फ" }, "w": { n: "ू", s: "ॅ" }, "e": { n: "म", s: "म्" },
+        "r": { n: "त", s: "त्" }, "t": { n: "ज", s: "ज्" }, "y": { n: "ल", s: "ल्" },
+        "u": { n: "न", s: "न्" }, "i": { n: "प", s: "प्" }, "o": { n: "व", s: "व्" },
+        "p": { n: "च", s: "च्" }, "[": { n: "ख्", s: "क्ष्" }, "]": { n: ",", s: "द्व" },
+        "a": { n: "ं", s: "।" }, "s": { n: "े", s: "ै" }, "d": { n: "क", s: "क्" },
+        "f": { n: "ि", s: "थ्" }, "g": { n: "ह", s: "ळ" }, "h": { n: "ी", s: "भ्" },
+        "j": { n: "र", s: "श्र" }, "k": { n: "ा", s: "ज्ञ" }, "l": { n: "स", s: "स्" },
+        ";": { n: "य", s: "रू" }, "'": { n: "श्", s: "ष्" },
+        "z": { n: "्र", s: "र्" }, "x": { n: "ग", s: "ग्" }, "c": { n: "ब", s: "ब्" },
+        "v": { n: "अ", s: "ट" }, "b": { n: "इ", s: "ठ" }, "n": { n: "द", s: "छ" },
+        "m": { n: "उ", s: "ड" }, ",": { n: "ए", s: "ढ" }, ".": { n: "ण्", s: "झ" },
+        "/": { n: "ध्", s: "घ्" }
+      };
+
+      const altCodes = [
+        { char: "¡", hindi: "ँ (चन्द्रबिन्दु)", code: "Alt + 0161" },
+        { char: "ª", hindi: "्र (ट्र/ड्र में नीचे)", code: "Alt + 0170" },
+        { char: "¼", hindi: "( (कोष्ठक बायाँ)", code: "Alt + 0188" },
+        { char: "½", hindi: ") (कोष्ठक दायाँ)", code: "Alt + 0189" },
+        { char: "¿", hindi: "{ (मझला कोष्ठक)", code: "Alt + 0191" },
+        { char: "À", hindi: "} (मझला कोष्ठक)", code: "Alt + 0192" },
+        { char: "¾", hindi: "= (बराबर)", code: "Alt + 0190" },
+        { char: "Ñ", hindi: "कृ (कृपा)", code: "Alt + 0209" },
+        { char: "Ø", hindi: "क्र (क्रम)", code: "Alt + 0216" },
+        { char: "Ù", hindi: "त्त् (उत्तम)", code: "Alt + 0217" },
+        { char: "Ú", hindi: "ह्ण (चिह्न)", code: "Alt + 0218" },
+        { char: "Û", hindi: "ह्व (आह्वान)", code: "Alt + 0219" },
+        { char: "Ü", hindi: "ह्म् (ब्रह्म)", code: "Alt + 0220" },
+        { char: "Ý", hindi: "फ्र (फ्राँस)", code: "Alt + 0221" },
+        { char: "Þ", hindi: "“ (उद्धरण आरम्भ)", code: "Alt + 0222" },
+        { char: "ß", hindi: "” (उद्धरण समाप्त)", code: "Alt + 0223" },
+        { char: "æ", hindi: "द्व (द्वारा)", code: "Alt + 0230" },
+        { char: "ç", hindi: "द्म (पद्म)", code: "Alt + 0231" },
+        { char: "è", hindi: "ह्य (बाह्य)", code: "Alt + 0232" },
+        { char: "é", hindi: "ह्ल (प्रह्लाद)", code: "Alt + 0233" },
+        { char: "ê", hindi: "ह्र (ह्रस्व)", code: "Alt + 0234" },
+        { char: "ë", hindi: "दृ (दृष्टि)", code: "Alt + 0235" },
+        { char: "í", hindi: "्य (विद्या)", code: "Alt + 0237" },
+        { char: "ý", hindi: "द्य (विद्यालय)", code: "Alt + 0253" }
+      ];
+
+      const altLookup = {};
+      altCodes.forEach(item => { altLookup[item.char] = item; });
+
+      function getInstructionForChar(ch, lang) {
+        if (!ch) return { label: "Complete!", key: null, shift: false, alt: null };
+        if (ch === " ") return { label: "Spacebar", key: "SPACE", shift: false, alt: null };
+        if (ch === "\n") return { label: "Enter", key: "ENTER", shift: false, alt: null };
+
+        if (lang === "hindi" && altLookup[ch]) {
+          const a = altLookup[ch];
+          return { label: `${a.code} (${a.hindi})`, key: null, shift: false, alt: a };
+        }
+
+        for (const [k, v] of Object.entries(qwertyToDevLys)) {
+          if (v.n === ch) return { label: `Key [ ${k.toUpperCase()} ]`, key: k, shift: false, alt: null };
+          if (v.s === ch) return { label: `Shift + [ ${k.toUpperCase()} ]`, key: k, shift: true, alt: null };
+        }
+
+        if (/[A-Z]/.test(ch)) return { label: `Shift + [ ${ch} ]`, key: ch.toLowerCase(), shift: true, alt: null };
+        if (/[a-z0-9]/.test(ch)) return { label: `Key [ ${ch.toUpperCase()} ]`, key: ch, shift: false, alt: null };
+
+        return { label: `Char [ ${ch} ]`, key: ch.toLowerCase(), shift: false, alt: null };
+      }
+
+      return { qwertyToDevLys, hindiKeyLabels, altCodes, getInstructionForChar };
+    })();
+
+    // 3. Storage & Weak-Words Analytics
+    window.TypingStorage = (function () {
+      const KEYS = {
+        LESSONS: "rssb_ldc_custom_lessons_v1",
+        HISTORY: "rssb_ldc_history_v1",
+        WEAK_WORDS: "rssb_ldc_weak_words_v1"
+      };
+
+      const defaultLessons = [
+        {
+          id: "hi-home-1",
+          title: "Hindi Lesson 1: Home Row Basics (ा क ि ह ी र स य)",
+          lang: "hindi",
+          duration: 300,
+          content: "d k f g h j y l ; d k f g h j y l ; dkg gjy l;d fgh jkl dkg gjy l;d fgh jkl d k f g h j y l ; dkg gjy l;d"
+        },
+        {
+          id: "hi-mock-1",
+          title: "RSSB Hindi Mock 01: राजस्थान प्रशासन एवं सुशासन (400 Words)",
+          lang: "hindi",
+          duration: 600,
+          content: DevLysConverter.unicodeToDevLys(
+            "राजस्थान राज्य के प्रशासनिक ढांचे में लिपिक ग्रेड द्वितीय और कनिष्ठ सहायक की भूमिका अत्यंत महत्वपूर्ण होती है। सरकारी कार्यालयों में पत्राचार, टिप्पणी लेखन, अभिलेख संधारण तथा जनकल्याणकारी योजनाओं के त्वरित क्रियान्वयन में दक्ष टंकण कौशल अनिवार्य है। राजस्थान कर्मचारी चयन बोर्ड द्वारा आयोजित द्वितीय चरण की टंकण परीक्षा में अभ्यर्थी की गति एवं शुद्धता दोनों का सूक्ष्म मूल्यांकन किया जाता है। निरंतर अभ्यास और एकाग्रता से निर्धारित समय सीमा में चार सौ शब्दों का लक्ष्य सरलता से प्राप्त किया जा सकता है। " +
+            "डिजिटल राजस्थान की परिकल्पना को साकार करने के लिए प्रत्येक कार्मिक को हिंदी एवं अंग्रेजी दोनों भाषाओं में कंप्यूटर पर तीव्र और त्रुटिरहित कार्य करने में निपुण होना चाहिए। कार्यालयी कार्यप्रणाली में समयबद्धता और पारदर्शिता बनाए रखने हेतु शुद्ध वर्तनी का विशेष महत्व है। अभ्यास के समय प्रत्येक मात्रा, आधे अक्षर और विशेष चिह्नों पर ध्यान केंद्रित करना सफलता की कुंजी है। "
+          ).repeat(2).trim()
+        },
+        {
+          id: "en-home-1",
+          title: "English Lesson 1: Home Row & Accuracy Foundation",
+          lang: "english",
+          duration: 300,
+          content: "asdf jkl; asdf jkl; ask dad all fall lads sad salad flask fall ask dad all lads sad salad flask asdf jkl; dad asks all lads to fall in line"
+        },
+        {
+          id: "en-mock-1",
+          title: "RSSB English Mock 01: Public Administration & Office Efficiency (500 Words)",
+          lang: "english",
+          duration: 600,
+          content: (
+            "Efficient public administration relies heavily on accurate documentation, timely communication, and disciplined record management across every government department. " +
+            "In the Rajasthan Staff Selection Board Clerk Grade Second and Junior Assistant Phase Two examination, candidates are evaluated on both typing speed and precision within a strict ten minute window. " +
+            "Developing steady finger rhythm on the home row minimizes unnecessary hand movement and prevents fatigue during extended typing sessions. " +
+            "Accuracy always precedes speed because every correctly typed word contributes directly toward the qualifying benchmark without negative deduction. " +
+            "Consistent daily practice with structured passages builds muscle memory for punctuation, capitalization, and complex administrative vocabulary. "
+          ).repeat(4).trim()
+        }
+      ];
+
+      function getLessons() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(KEYS.LESSONS) || "[]");
+          return [...defaultLessons, ...saved];
+        } catch (e) { return defaultLessons; }
+      }
+
+      function saveCustomLesson(lesson) {
+        const saved = JSON.parse(localStorage.getItem(KEYS.LESSONS) || "[]");
+        lesson.id = "custom-" + Date.now();
+        saved.unshift(lesson);
+        localStorage.setItem(KEYS.LESSONS, JSON.stringify(saved));
+        return lesson;
+      }
+
+      function deleteCustomLesson(id) {
+        const saved = JSON.parse(localStorage.getItem(KEYS.LESSONS) || "[]");
+        localStorage.setItem(KEYS.LESSONS, JSON.stringify(saved.filter(item => item.id !== id)));
+      }
+
+      function getHistory() {
+        try { return JSON.parse(localStorage.getItem(KEYS.HISTORY) || "[]"); }
+        catch (e) { return []; }
+      }
+
+      function saveSessionResult(result) {
+        const history = getHistory();
+        history.unshift({ ...result, date: new Date().toLocaleString("en-IN") });
+        localStorage.setItem(KEYS.HISTORY, JSON.stringify(history.slice(0, 100)));
+
+        if (result.wrongWordList && result.wrongWordList.length > 0) {
+          const weakMap = getWeakWordsMap();
+          result.wrongWordList.forEach(w => {
+            if (w && w.trim()) weakMap[w] = (weakMap[w] || 0) + 1;
+          });
+          localStorage.setItem(KEYS.WEAK_WORDS, JSON.stringify(weakMap));
+        }
+      }
+
+      function getWeakWordsMap() {
+        try { return JSON.parse(localStorage.getItem(KEYS.WEAK_WORDS) || "{}"); }
+        catch (e) { return {}; }
+      }
+
+      function getTopWeakWords(limit = 20) {
+        return Object.entries(getWeakWordsMap()).sort((a, b) => b[1] - a[1]).slice(0, limit);
+      }
+
+      function clearAllData() {
+        localStorage.removeItem(KEYS.HISTORY);
+        localStorage.removeItem(KEYS.WEAK_WORDS);
+      }
+
+      return { getLessons, saveCustomLesson, deleteCustomLesson, getHistory, saveSessionResult, getTopWeakWords, clearAllData };
+    })();
+
+    // 4. RSSB Typing Engine
+    window.TypingEngine = (function () {
+      let state = {
+        mode: "practice",
+        backspaceRule: "word-lock",
+        lang: "hindi",
+        duration: 600,
+        timeLeft: 600,
+        timerId: null,
+        started: false,
+        finished: false,
+        words: [],
+        typedWords: [],
+        currentInput: "",
+        backspaceCount: 0,
+        keystrokes: 0,
+        soundEnabled: true
+      };
+
+      let audioCtx = null;
+
+      function playClick(isError = false) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = isError ? "sawtooth" : "triangle";
+          osc.frequency.setValueAtTime(isError ? 180 : 620, audioCtx.currentTime);
+          gain.gain.setValueAtTime(isError ? 0.08 : 0.04, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.05);
+        } catch (e) {}
+      }
+
+      function loadLesson(lesson) {
+        clearInterval(state.timerId);
+        state.lang = lesson.lang;
+        state.duration = lesson.duration || 600;
+        state.timeLeft = state.duration;
+        state.started = false;
+        state.finished = false;
+        state.words = lesson.content.trim().split(/\s+/);
+        state.typedWords = [];
+        state.currentInput = "";
+        state.backspaceCount = 0;
+        state.keystrokes = 0;
+        renderPassage();
+        updateHUD();
+        updateNextKeyGuide();
+      }
+
+      function setMode(mode) {
+        state.mode = mode;
+        if (mode === "exam") {
+          state.backspaceRule = "word-lock";
+          document.getElementById("kb-dock").classList.add("hidden");
+          document.getElementById("guide-banner").classList.add("hidden");
+        } else {
+          document.getElementById("kb-dock").classList.remove("hidden");
+          document.getElementById("guide-banner").classList.remove("hidden");
+        }
+        renderPassage();
+      }
+
+      function setBackspaceRule(rule) { state.backspaceRule = rule; }
+      function toggleSound() { state.soundEnabled = !state.soundEnabled; return state.soundEnabled; }
+
+      function startTimer() {
+        if (state.started || state.finished) return;
+        state.started = true;
+        state.timerId = setInterval(() => {
+          state.timeLeft--;
+          updateHUD();
+          if (state.timeLeft <= 0) finishTest();
+        }, 1000);
+      }
+
+      function renderPassage() {
+        const box = document.getElementById("passage-viewport");
+        const activeIndex = state.typedWords.length;
+        box.innerHTML = state.words.map((w, idx) => {
+          let cls = "word-span";
+          if (state.mode === "practice") {
+            if (idx < activeIndex) cls += state.typedWords[idx] === w ? " word-correct" : " word-wrong";
+            else if (idx === activeIndex) cls += " word-current";
+          } else if (idx === activeIndex) {
+            cls += " word-current";
+          }
+          return `<span id="w-${idx}" class="${cls}">${escapeHtml(w)}</span>`;
+        }).join(" ");
+
+        if (state.mode === "practice") {
+          const activeEl = document.getElementById(`w-${activeIndex}`);
+          if (activeEl) activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      }
+
+      function handleKeyDown(e) {
+        if (state.finished) { e.preventDefault(); return; }
+        if (state.mode === "exam" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); return; }
+
+        const inputEl = e.target;
+
+        if (e.key === "Backspace") {
+          state.backspaceCount++;
+          if (state.backspaceRule === "none") { e.preventDefault(); return; }
+          if (state.backspaceRule === "word-lock" && state.currentInput.length === 0) { e.preventDefault(); return; }
+          if (state.backspaceRule === "full" && state.currentInput.length === 0 && state.typedWords.length > 0) {
+            e.preventDefault();
+            state.currentInput = state.typedWords.pop();
+            syncInputDisplay(inputEl);
+            renderPassage();
+            updateNextKeyGuide();
+            return;
+          }
+          setTimeout(() => {
+            const parts = inputEl.value.split(" ");
+            state.currentInput = parts[parts.length - 1] || "";
+            updateNextKeyGuide();
+            updateHUD();
+          }, 0);
+          return;
+        }
+
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          if (!state.started) startTimer();
+          if (state.currentInput.trim().length === 0) return;
+
+          const expected = state.words[state.typedWords.length] || "";
+          playClick(state.currentInput !== expected);
+          state.typedWords.push(state.currentInput);
+          state.currentInput = "";
+          syncInputDisplay(inputEl);
+          renderPassage();
+          updateHUD();
+          updateNextKeyGuide();
+          if (state.typedWords.length >= state.words.length) finishTest();
+          return;
+        }
+
+        if (state.lang === "hindi" && e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          const mapEntry = RemingtonKeymap.qwertyToDevLys[e.key.toLowerCase()];
+          if (mapEntry) {
+            e.preventDefault();
+            if (!state.started) startTimer();
+            state.currentInput += e.shiftKey ? mapEntry.s : mapEntry.n;
+            state.keystrokes++;
+            playClick(false);
+            syncInputDisplay(inputEl);
+            updateHUD();
+            updateNextKeyGuide();
+          }
+        } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+          if (!state.started) startTimer();
+          setTimeout(() => {
+            const parts = inputEl.value.split(" ");
+            state.currentInput = parts[parts.length - 1] || "";
+            state.keystrokes++;
+            playClick(false);
+            updateHUD();
+            updateNextKeyGuide();
+          }, 0);
+        }
+      }
+
+      function syncInputDisplay(inputEl) {
+        const prefix = state.typedWords.length > 0 ? state.typedWords.join(" ") + " " : "";
+        inputEl.value = prefix + state.currentInput;
+        inputEl.scrollTop = inputEl.scrollHeight;
+      }
+
+      function updateNextKeyGuide() {
+        const targetWord = state.words[state.typedWords.length] || "";
+        const nextChar = targetWord[state.currentInput.length] || (targetWord ? " " : "");
+        const info = RemingtonKeymap.getInstructionForChar(nextChar, state.lang);
+        const badge = document.getElementById("next-key-badge");
+        if (badge) badge.textContent = `Next Key: ${info.label}`;
+
+        document.querySelectorAll(".kb-key").forEach(el => el.classList.remove("kb-active"));
+        if (info.key) {
+          const keyEl = document.querySelector(`.kb-key[data-key="${CSS.escape(info.key)}"]`);
+          if (keyEl) keyEl.classList.add("kb-active");
+          if (info.shift) document.querySelectorAll(`.kb-key[data-key="SHIFT"]`).forEach(el => el.classList.add("kb-active"));
+        }
+      }
+
+      function calculateMetrics() {
+        const elapsedSec = Math.max(1, state.duration - state.timeLeft);
+        const elapsedMin = elapsedSec / 60;
+        let correct = 0, wrong = 0;
+        const wrongWordList = [];
+
+        state.typedWords.forEach((typed, i) => {
+          const expected = state.words[i];
+          if (typed === expected) correct++;
+          else { wrong++; if (expected) wrongWordList.push(expected); }
+        });
+
+        const totalTyped = state.typedWords.length;
+        const grossWpm = Math.round(totalTyped / elapsedMin);
+        const netWpm = Math.round(correct / elapsedMin);
+        const kdph = Math.round((state.keystrokes / elapsedSec) * 3600);
+        const accuracy = totalTyped > 0 ? Math.round((correct / totalTyped) * 100) : 100;
+        const marks = +(correct * (state.lang === "hindi" ? 0.0625 : 0.05)).toFixed(2);
+
+        return {
+          lang: state.lang, mode: state.mode, totalWords: state.words.length,
+          typedWordsCount: totalTyped, correctWords: correct, wrongWords: wrong,
+          wrongWordList, grossWpm, netWpm, kdph, accuracy, marks,
+          passed: marks >= 9.0, backspaceCount: state.backspaceCount
+        };
+      }
+
+      function updateHUD() {
+        const mins = String(Math.floor(state.timeLeft / 60)).padStart(2, "0");
+        const secs = String(state.timeLeft % 60).padStart(2, "0");
+        document.getElementById("hud-timer").textContent = `${mins}:${secs}`;
+        const m = calculateMetrics();
+        document.getElementById("hud-wpm").textContent = m.netWpm;
+        document.getElementById("hud-acc").textContent = `${m.accuracy}%`;
+        document.getElementById("hud-marks").textContent = `${m.marks} / 25`;
+        document.getElementById("hud-bs").textContent = m.backspaceCount;
+      }
+
+      function finishTest() {
+        if (state.finished) return;
+        state.finished = true;
+        clearInterval(state.timerId);
+        const report = calculateMetrics();
+        TypingStorage.saveSessionResult(report);
+        showReportModal(report);
+      }
+
+      function showReportModal(report) {
+        document.getElementById("rep-marks").textContent = `${report.marks} / 25`;
+        const statusEl = document.getElementById("rep-status");
+        statusEl.textContent = report.passed ? "QUALIFIED (PASS >= 9.0)" : "BELOW CUTOFF (< 9.0)";
+        statusEl.className = report.passed
+          ? "px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800"
+          : "px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800";
+
+        document.getElementById("rep-net-wpm").textContent = report.netWpm;
+        document.getElementById("rep-gross-wpm").textContent = report.grossWpm;
+        document.getElementById("rep-kdph").textContent = report.kdph;
+        document.getElementById("rep-acc").textContent = `${report.accuracy}%`;
+        document.getElementById("rep-correct").textContent = report.correctWords;
+        document.getElementById("rep-wrong").textContent = report.wrongWords;
+        document.getElementById("rep-bs").textContent = report.backspaceCount;
+
+        const diffBox = document.getElementById("rep-diff-box");
+        diffBox.className = `p-3 rounded-lg border max-h-48 overflow-y-auto text-lg ${report.lang === "hindi" ? "hindi-display" : ""}`;
+        diffBox.innerHTML = state.words.slice(0, Math.max(state.typedWords.length + 5, 25)).map((exp, idx) => {
+          const typed = state.typedWords[idx];
+          if (typed === undefined) return `<span class="word-span text-amber-600">[${escapeHtml(exp)}]</span>`;
+          if (typed === exp) return `<span class="word-span word-correct">${escapeHtml(typed)}</span>`;
+          return `<span class="word-span word-wrong">${escapeHtml(typed)} <small class="text-green-700">(${escapeHtml(exp)})</small></span>`;
+        }).join(" ");
+
+        document.getElementById("report-modal").classList.remove("hidden");
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      return { loadLesson, setMode, setBackspaceRule, toggleSound, handleKeyDown, finishTest, getState: () => state };
+    })();
+
+    // UI Boot & Helpers
+    function buildVirtualKeyboard() {
+      const rows = [
+        ["`", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="],
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'"],
+        ["SHIFT", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/", "SHIFT"],
+        ["SPACE"]
+      ];
+      document.getElementById("virtual-keyboard").innerHTML = rows.map(row => `<div class="kb-row">${row.map(k => {
+        if (k === "SPACE") return `<div class="kb-key f-thumb" data-key="SPACE" style="min-width: 240px;">SPACEBAR</div>`;
+        if (k === "SHIFT") return `<div class="kb-key f-pinky-l" data-key="SHIFT" style="min-width: 68px;">SHIFT</div>`;
+        const meta = RemingtonKeymap.qwertyToDevLys[k] || { finger: "" };
+        const hi = RemingtonKeymap.hindiKeyLabels[k] || { n: meta.n || k, s: meta.s || "" };
+        return `<div class="kb-key ${meta.finger} ${meta.bump ? "home-bump" : ""}" data-key="${k}">
+          <span class="en-cap">${k.toUpperCase()}</span>
+          <span class="hi-shift">${hi.s}</span>
+          <span class="hi-norm">${hi.n}</span>
+        </div>`;
+      }).join("")}</div>`).join("");
+    }
+
+    function populateLessonDropdown() {
+      const select = document.getElementById("lesson-select");
+      const lessons = TypingStorage.getLessons();
+      select.innerHTML = lessons.map(l => `<option value="${l.id}">${l.title}</option>`).join("");
+      if (lessons.length > 0) onSelectLesson();
+    }
+
+    function onSelectLesson() {
+      const lesson = TypingStorage.getLessons().find(l => l.id === document.getElementById("lesson-select").value);
+      if (!lesson) return;
+      const inputEl = document.getElementById("typing-input");
+      const passageEl = document.getElementById("passage-viewport");
+      inputEl.value = "";
+      inputEl.classList.toggle("hindi-display", lesson.lang === "hindi");
+      passageEl.classList.toggle("hindi-display", lesson.lang === "hindi");
+      TypingEngine.loadLesson(lesson);
+    }
+
+    function resetCurrentLesson() { onSelectLesson(); document.getElementById("typing-input").focus(); }
+    function onChangeMode() { document.getElementById("bs-select").value = "word-lock"; TypingEngine.setMode(document.getElementById("mode-select").value); }
+
+    function switchTab(tab) {
+      ["typing", "custom", "analytics"].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).classList.toggle("bg-blue-600", t === tab);
+        document.getElementById(`tab-${t}`).classList.toggle("bg-slate-800", t !== tab);
+      });
+      if (tab === "custom") renderCustomLessonsList();
+      if (tab === "analytics") renderAnalyticsView();
+    }
+
+    function runUnicodeConverter() {
+      const src = document.getElementById("unicode-source").value;
+      const lang = document.getElementById("custom-lang").value;
+      document.getElementById("devlys-output").value = lang === "hindi" ? DevLysConverter.unicodeToDevLys(src) : src;
+    }
+
+    function importTxtFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById("unicode-source").value = e.target.result;
+        if (!document.getElementById("custom-title").value) document.getElementById("custom-title").value = file.name.replace(/\.txt$/i, "");
+        runUnicodeConverter();
+      };
+      reader.readAsText(file, "UTF-8");
+    }
+
+    function saveAndStartCustomLesson() {
+      const title = document.getElementById("custom-title").value.trim() || "Custom Practice Passage";
+      const lang = document.getElementById("custom-lang").value;
+      const duration = parseInt(document.getElementById("custom-duration").value, 10);
+      let content = document.getElementById("devlys-output").value.trim();
+      if (!content) { runUnicodeConverter(); content = document.getElementById("devlys-output").value.trim(); }
+      if (!content) return alert("Please paste or convert some text first.");
+      const saved = TypingStorage.saveCustomLesson({ title, lang, duration, content });
+      populateLessonDropdown();
+      document.getElementById("lesson-select").value = saved.id;
+      onSelectLesson();
+      switchTab("typing");
+    }
+
+    function renderCustomLessonsList() {
+      const list = document.getElementById("custom-lessons-list");
+      const lessons = TypingStorage.getLessons().filter(l => l.id.startsWith("custom-"));
+      list.innerHTML = lessons.length ? lessons.map(l => `
+        <div class="flex items-center justify-between p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs">
+          <div><div class="font-bold">${l.title}</div><div class="text-slate-500">${l.lang.toUpperCase()} • ${l.duration / 60} mins</div></div>
+          <div class="flex gap-2">
+            <button onclick="document.getElementById('lesson-select').value='${l.id}'; onSelectLesson(); switchTab('typing');" class="bg-blue-600 text-white px-2.5 py-1 rounded font-bold">Practice</button>
+            <button onclick="TypingStorage.deleteCustomLesson('${l.id}'); renderCustomLessonsList(); populateLessonDropdown();" class="bg-red-600 text-white px-2.5 py-1 rounded font-bold">Delete</button>
+          </div>
+        </div>
+      `).join("") : `<p class="text-xs text-slate-500">No custom lessons saved yet.</p>`;
+    }
+
+    function renderAnalyticsView() {
+      const weak = TypingStorage.getTopWeakWords(24);
+      document.getElementById("weak-words-container").innerHTML = weak.length
+        ? weak.map(([w, c]) => `<span class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-200 text-sm font-bold hindi-display">${w} <small class="font-sans text-[10px]">(${c}x)</small></span>`).join("")
+        : `<span class="text-xs text-slate-500">Complete a typing session to detect weak words.</span>`;
+
+      const history = TypingStorage.getHistory();
+      const bestWpm = history.reduce((m, r) => Math.max(m, r.netWpm || 0), 0);
+      const bestMarks = history.reduce((m, r) => Math.max(m, r.marks || 0), 0);
+      const avgAcc = history.length ? Math.round(history.reduce((s, r) => s + (r.accuracy || 0), 0) / history.length) : 0;
+
+      document.getElementById("analytics-summary").innerHTML = `
+        <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-xs text-slate-500">Tests Taken</div><div class="text-xl font-black">${history.length}</div></div>
+        <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-xs text-slate-500">Best Net WPM</div><div class="text-xl font-black text-blue-600">${bestWpm}</div></div>
+        <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-xs text-slate-500">Highest RSSB Score</div><div class="text-xl font-black text-purple-600">${bestMarks} / 25</div></div>
+        <div class="p-3 rounded-lg bg-slate-100 dark:bg-slate-800"><div class="text-xs text-slate-500">Average Accuracy</div><div class="text-xl font-black text-emerald-600">${avgAcc}%</div></div>
+      `;
+
+      document.getElementById("history-tbody").innerHTML = history.map(r => `
+        <tr class="border-b border-slate-200 dark:border-slate-800">
+          <td class="py-2">${r.date}</td>
+          <td class="uppercase font-bold">${r.lang}</td>
+          <td>${r.mode}</td>
+          <td class="font-bold">${r.netWpm}</td>
+          <td>${r.accuracy}%</td>
+          <td>${r.kdph}</td>
+          <td class="font-bold text-purple-600">${r.marks} / 25</td>
+          <td>${r.passed ? "✅ PASS" : "❌ FAIL"}</td>
+        </tr>
+      `).join("");
+    }
+
+    function startWeakWordsDrill() {
+      const weak = TypingStorage.getTopWeakWords(20).map(([w]) => w);
+      if (!weak.length) return alert("No weak words recorded yet. Complete a test first!");
+      TypingEngine.loadLesson({ id: "weak-drill", title: "Targeted Weak Words Drill", lang: TypingEngine.getState().lang, duration: 300, content: Array(5).fill(weak.join(" ")).join(" ") });
+      switchTab("typing");
+    }
+
+    function clearAnalyticsData() {
+      if (confirm("Reset all test history and weak-word stats?")) { TypingStorage.clearAllData(); renderAnalyticsView(); }
+    }
+
+    function closeReportModal() { document.getElementById("report-modal").classList.add("hidden"); }
+
+    function toggleAltDrawer() {
+      const drawer = document.getElementById("alt-drawer");
+      drawer.classList.toggle("hidden");
+      if (!drawer.classList.contains("hidden")) {
+        document.getElementById("alt-list").innerHTML = RemingtonKeymap.altCodes.map(a => `
+          <div class="flex justify-between items-center p-2 rounded bg-slate-100 dark:bg-slate-800">
+            <span class="font-bold text-blue-600">${a.code}</span>
+            <span class="hindi-display text-base font-bold">${a.char}</span>
+            <span class="text-slate-600 dark:text-slate-300">${a.hindi}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    function toggleSoundBtn(btn) { btn.textContent = TypingEngine.toggleSound() ? "🔊 Key Sound: ON" : "🔇 Key Sound: OFF"; }
+    function toggleTheme() { document.body.classList.toggle("dark-mode"); }
+
+    document.getElementById("typing-input").addEventListener("keydown", TypingEngine.handleKeyDown);
+    buildVirtualKeyboard();
+    populateLessonDropdown();
+  </script>
+</body>
+</html>
