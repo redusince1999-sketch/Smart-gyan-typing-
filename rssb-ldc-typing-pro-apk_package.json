@@ -1,0 +1,15 @@
+{
+  "name": "rssb-ldc-typing-pro",
+  "version": "1.0.0",
+  "description": "RSSB LDC Typing Pro - Offline Hindi (DevLys 010 / Kruti Dev 010) & English Typing Android App",
+  "scripts": {
+    "build": "echo 'Static offline typing web app ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
